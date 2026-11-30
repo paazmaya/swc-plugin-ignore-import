@@ -35,13 +35,18 @@ jobs:
         rustup default stable
         rustup target add wasm32-wasip1
 
+    - name: Cache Cargo dependencies
+      uses: chainguard-actions/Swatinem-rust-cache@b83da835517599f3f42d100dde7195b7edfb9e30 # v2.9.3
+
     # https://github.com/cargo-bins/cargo-binstall
     - name: Install binary installation tool for cargo
       uses: cargo-bins/cargo-binstall@4b6fa09d0d1ef9740a0c332e31b9ae336f97efa0 # v1.28.0
+      with:
+        version: "1.28.0"
 
     # https://github.com/xd009642/tarpaulin
     - name: Install code coverage tool
-      run: cargo binstall cargo-tarpaulin
+      run: cargo binstall --no-confirm --locked cargo-tarpaulin@0.37.5
       # Install takes a bit over 4 mins, while binstall 12 seconds
 
     - name: Build
@@ -51,9 +56,10 @@ jobs:
       uses: chainguard-actions/actions-setup-node@0fc7fd914070e07cca22606e4cab3cfeaf43711d # v7.1.0
       with:
         node-version: '24.x'
+        cache: npm
     
     - name: Install npm dependencies
-      run: npm install --ignore-scripts
+      run: npm ci --ignore-scripts
 
     - name: SPDX Dependency Submission Action
       uses: advanced-security/spdx-dependency-submission-action@b009efcf8b9d562a4569d2028c276522232e631f # v0.4.0
@@ -62,22 +68,31 @@ jobs:
       run: npm test
 
     - name: Install test result converter
-      run: cargo binstall cargo2junit
+      run: cargo binstall --no-confirm --locked cargo2junit@0.1.15
 
-    - name: Test internals with cargo
-      run: |
-        RUSTC_BOOTSTRAP=1 cargo test -- -Z unstable-options --format json --report-time | cargo2junit > junit.xml
-        cargo tarpaulin --skip-clean --out xml
+    - name: Test internals and generate coverage
+      shell: bash
+      run: RUSTC_BOOTSTRAP=1 cargo tarpaulin --stderr --skip-clean --out xml -- -Z unstable-options --format json --report-time | cargo2junit > junit.xml
 
     - name: Upload coverage to Codecov
       uses: chainguard-actions/codecov-codecov-action@4e95a2ab133962d45d778e4ce39d1e21e4e536de # v7.1.1
+      # Stop on verification or upload errors without failing the job.
+      continue-on-error: true
       with:
         token: ${{ secrets.CODECOV_TOKEN }}
+        version: v11.3.2
         fail_ci_if_error: true
-        files: ./target/tarpaulin/coverage.xml
+        files: ./cobertura.xml
 
     - name: Upload test results to Codecov
       if: ${{ !cancelled() }}
-      uses: chainguard-actions/codecov-test-results-action@c994e899f671b558b62900d077aacf26dd7bea38 # v1.2.1
+      uses: chainguard-actions/codecov-codecov-action@4e95a2ab133962d45d778e4ce39d1e21e4e536de # v7.1.1
+      # Stop on verification or upload errors without failing the job.
+      continue-on-error: true
       with:
         token: ${{ secrets.CODECOV_TOKEN }}
+        version: v11.3.2
+        fail_ci_if_error: true
+        report_type: test_results
+        files: ./junit.xml
+        disable_search: true
