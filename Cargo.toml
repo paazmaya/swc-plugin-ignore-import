@@ -27,6 +27,9 @@ opt-level = "s"
 # Strip debug symbols
 strip = "symbols"
 
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(coverage_nightly)"] }
+
 [dependencies]
 regex = "1.13.1"
 serde = "1.0.229"

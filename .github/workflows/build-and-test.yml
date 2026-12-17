@@ -33,6 +33,7 @@ jobs:
     - name: Setup Rust tools
       run: |
         rustup default stable
+        rustup toolchain install nightly-2026-12-01 --profile minimal --component llvm-tools-preview
         rustup target add wasm32-wasip1
 
     - name: Cache Cargo dependencies
@@ -44,10 +45,9 @@ jobs:
       with:
         version: "1.28.0"
 
-    # https://github.com/xd009642/tarpaulin
+    # https://github.com/taiki-e/cargo-llvm-cov
     - name: Install code coverage tool
-      run: cargo binstall --no-confirm --locked cargo-tarpaulin@0.37.5
-      # Install takes a bit over 4 mins, while binstall 12 seconds
+      run: cargo binstall --no-confirm --locked cargo-llvm-cov@0.9.4
 
     - name: Build
       run: cargo build-wasi
@@ -72,7 +72,11 @@ jobs:
 
     - name: Test internals and generate coverage
       shell: bash
-      run: RUSTC_BOOTSTRAP=1 cargo tarpaulin --stderr --skip-clean --out xml -- -Z unstable-options --format json --report-time | cargo2junit > junit.xml
+      run: >-
+        cargo +nightly-2026-12-01 llvm-cov --all-targets
+        --fail-under-lines 99 --cobertura --output-path cobertura.xml
+    - name: Verify coverage report
+      run: test -s cobertura.xml
 
     - name: Upload coverage to Codecov
       uses: chainguard-actions/codecov-codecov-action@4e95a2ab133962d45d778e4ce39d1e21e4e536de # v7.1.1

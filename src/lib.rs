@@ -1,3 +1,5 @@
+#![cfg_attr(coverage_nightly, feature(coverage_attribute))]
+
 use regex::Regex;
 use serde_json::Value;
 use swc_core::ecma::{
@@ -62,6 +64,9 @@ pub fn transform_program_with_pattern(mut program: Program, pattern: Regex) -> P
 
 /// The main transformation function used by SWC.
 #[plugin_transform]
+// The host test ABI cannot construct SWC's opaque plugin metadata. The complete
+// option/visitor path is exercised directly below this thin wasm glue function.
+#[cfg_attr(coverage_nightly, coverage(off))]
 pub fn process_transform(program: Program, metadata: TransformPluginProgramMetadata) -> Program {
     // Get the options passed for the plugin as a JSON string
     let pattern = parse_options(
@@ -74,6 +79,7 @@ pub fn process_transform(program: Program, metadata: TransformPluginProgramMetad
 }
 
 #[cfg(test)]
+#[cfg_attr(coverage_nightly, coverage(off))]
 mod tests {
     use super::*;
     use swc_core::common::DUMMY_SP;
