@@ -33,7 +33,7 @@
         "@swc/core": "^1.16.0"
     },
     "devDependencies": {
-        "@swc/core": "1.16.31"
+        "@swc/core": "1.16.32"
     },
     "scripts": {
         "build": "cargo build-wasi --release",
